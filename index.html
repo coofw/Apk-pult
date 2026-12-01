@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>APK Пульт</title>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --card: #141D2F;
+      --soft: #1B263B;
+      --border: #273549;
+      --amber: #F59E0B;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --green: #34D399;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --rose: #FB7185;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+      --sky: #38BDF8;
+      --sky-bg: rgba(56, 189, 248, 0.16);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px 14px 36px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; font-size: 20px; font-weight: 800; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    input, textarea, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--amber); }
+    textarea {
+      min-height: 170px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .btn {
+      border: none;
+      border-radius: 13px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.78; }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+    .btn-primary { background: var(--amber); color: #0B1120; width: 100%; }
+    .btn-green { background: var(--green); color: #0B1120; width: 100%; }
+    .btn-soft { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
+    .btn-sky { background: var(--sky-bg); color: var(--sky); border: 1px solid rgba(56,189,248,0.35); }
+    .btn-rose { background: var(--rose-bg); color: var(--rose); border: 1px solid rgba(244,63,94,0.35); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+    .status-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .b-wait { background: var(--amber-bg); color: var(--amber); }
+    .b-run { background: var(--sky-bg); color: var(--sky); }
+    .b-ok { background: var(--green-bg); color: var(--green); }
+    .b-err { background: var(--rose-bg); color: var(--rose); }
+    .b-idle { background: var(--soft); color: var(--muted); }
+    .meta { color: var(--muted); font-size: 12px; margin-top: 6px; word-break: break-word; }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--amber); }
+    details summary { cursor: pointer; color: var(--amber); font-size: 12.5px; font-weight: 700; list-style: none; }
+    .hidden { display: none !important; }
+    .actions-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>APK Пульт</h1>
+        <div class="sub">Автозаливка кода и трекер GitHub Actions</div>
+      </div>
+      <button class="btn btn-soft btn-sm" id="toggleSettingsBtn">Настройки</button>
+    </div>
+
+    <!-- Настройки GitHub (сворачиваются после сохранения) -->
+    <div class="card" id="settingsCard">
+      <div class="card-title">
+        <span>Подключение к GitHub</span>
+        <span class="sub" id="tokenStatus">Токен не задан</span>
+      </div>
+
+      <div class="field">
+        <label>GitHub Token (хранится только на этом устройстве)</label>
+        <input type="password" id="tokenInput" placeholder="ghp_... или github_pat_..." autocomplete="off" />
+      </div>
+
+      <div class="row field">
+        <div>
+          <label>Логин GitHub</label>
+          <input type="text" id="ownerInput" placeholder="coofw" />
+        </div>
+        <div>
+          <label>Ветка</label>
+          <input type="text" id="branchInput" value="main" placeholder="main" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Репозиторий</label>
+        <div class="row">
+          <input type="text" id="repoInput" placeholder="RaspisanieUrokovAPK" />
+          <button class="btn btn-soft btn-sm" style="flex: 0 0 auto;" id="saveRepoBtn">+ В список</button>
+        </div>
+      </div>
+
+      <div id="savedReposWrap" class="chips"></div>
+
+      <button class="btn btn-sky" style="width: 100%;" id="saveSettingsBtn">Сохранить настройки</button>
+
+      <details style="margin-top: 10px;">
+        <summary>Где взять GitHub Token за 1 минуту?</summary>
+        <div class="meta" style="margin-top: 6px; line-height: 1.5;">
+          1. Зайди на GitHub -> иконка профиля -> <b>Settings</b>.<br />
+          2. Пролистай в самый низ -> <b>Developer settings</b>.<br />
+          3. <b>Personal access tokens</b> -> <b>Tokens (classic)</b> -> <b>Generate new token (classic)</b>.<br />
+          4. В Expiration выбери <b>No expiration</b> (или 90 days), поставь две галочки: <b>repo</b> и <b>workflow</b>.<br />
+          5. Нажми <b>Generate token</b>, скопируй код <code>ghp_...</code> и вставь выше.
+        </div>
+      </details>
+    </div>
+
+    <!-- Заливка файла -->
+    <div class="card">
+      <div class="card-title">
+        <span>Обновление файла</span>
+        <span class="sub" id="activeRepoLabel">Не выбран</span>
+      </div>
+
+      <div class="chips" id="pathChips">
+        <button class="chip active" data-path="setup_project.py">setup_project.py</button>
+        <button class="chip" data-path=".github/workflows/build.yml">build.yml</button>
+      </div>
+
+      <div class="field">
+        <label>Путь файла в репозитории</label>
+        <input type="text" id="pathInput" value="setup_project.py" />
+      </div>
+
+      <div class="field">
+        <div class="row" style="margin-bottom: 6px;">
+          <button class="btn btn-soft btn-sm" id="pasteBtn">Вставить из буфера</button>
+          <button class="btn btn-rose btn-sm" id="clearBtn">Очистить</button>
+        </div>
+        <textarea id="codeInput" placeholder="Вставь сюда новый код setup_project.py или build.yml..."></textarea>
+      </div>
+
+      <button class="btn btn-primary" id="pushBtn">Залить на GitHub и собрать APK</button>
+
+      <div class="toggle-row">
+        <span>Авто-переход на сборку / APK после готовности</span>
+        <input type="checkbox" id="autoRedirectCheck" checked />
+      </div>
+    </div>
+
+    <!-- Статус Actions -->
+    <div class="card">
+      <div class="card-title">
+        <span>Статус GitHub Actions</span>
+        <button class="btn btn-soft btn-sm" id="refreshBtn">Обновить</button>
+      </div>
+
+      <div class="status-box">
+        <div class="row" style="justify-content: space-between;">
+          <span class="badge b-idle" id="statusBadge">Ожидание</span>
+          <span class="sub" id="timerLabel"></span>
+        </div>
+        <div class="meta" id="statusDetails">Нажми «Обновить» или залей новый код.</div>
+
+        <div class="actions-stack hidden" id="resultButtons">
+          <a class="btn btn-green hidden" id="apkDownloadLink" href="#" target="_blank" rel="noopener">Скачать .apk напрямую</a>
+          <a class="btn btn-sky" id="actionsRunLink" href="#" target="_blank" rel="noopener">Открыть сборку в Actions</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "apk_pult_config_v1";
+
+    const el = (id) => document.getElementById(id);
+    const tokenInput = el("tokenInput");
+    const ownerInput = el("ownerInput");
+    const repoInput = el("repoInput");
+    const branchInput = el("branchInput");
+    const pathInput = el("pathInput");
+    const codeInput = el("codeInput");
+    const autoRedirectCheck = el("autoRedirectCheck");
+    const settingsCard = el("settingsCard");
+    const tokenStatus = el("tokenStatus");
+    const activeRepoLabel = el("activeRepoLabel");
+    const savedReposWrap = el("savedReposWrap");
+    const statusBadge = el("statusBadge");
+    const statusDetails = el("statusDetails");
+    const timerLabel = el("timerLabel");
+    const resultButtons = el("resultButtons");
+    const apkDownloadLink = el("apkDownloadLink");
+    const actionsRunLink = el("actionsRunLink");
+
+    let config = {
+      token: "",
+      owner: "coofw",
+      repo: "RaspisanieUrokovAPK",
+      branch: "main",
+      repos: ["RaspisanieUrokovAPK"],
+      autoRedirect: true
+    };
+
+    let pollTimer = null;
+    let clockTimer = null;
+    let trackedCommitSha = null;
+    let shouldAutoOpen = false;
+    let runStartMs = null;
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) config = { ...config, ...JSON.parse(raw) };
+      } catch (_) {}
+      tokenInput.value = config.token || "";
+      ownerInput.value = config.owner || "coofw";
+      repoInput.value = config.repo || "RaspisanieUrokovAPK";
+      branchInput.value = config.branch || "main";
+      autoRedirectCheck.checked = config.autoRedirect !== false;
+      updateHeaderUI();
+      renderSavedRepos();
+      if (config.token && config.owner && config.repo) {
+        settingsCard.classList.add("hidden");
+        checkActionsStatus(false);
+      }
+    }
+
+    function saveConfig() {
+      config.token = tokenInput.value.trim();
+      config.owner = ownerInput.value.trim();
+      config.repo = repoInput.value.trim();
+      config.branch = branchInput.value.trim() || "main";
+      config.autoRedirect = autoRedirectCheck.checked;
+      if (config.repo && !config.repos.includes(config.repo)) {
+        config.repos.push(config.repo);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      updateHeaderUI();
+      renderSavedRepos();
+    }
+
+    function updateHeaderUI() {
+      tokenStatus.textContent = config.token ? "Токен сохранён" : "Токен не задан";
+      tokenStatus.style.color = config.token ? "var(--green)" : "var(--rose)";
+      activeRepoLabel.textContent = config.owner && config.repo ? `${config.owner}/${config.repo}` : "Не выбран";
+    }
+
+    function renderSavedRepos() {
+      savedReposWrap.innerHTML = "";
+      (config.repos || []).forEach((r) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (r === config.repo ? " active" : "");
+        b.textContent = r;
+        b.onclick = () => {
+          repoInput.value = r;
+          saveConfig();
+          checkActionsStatus(false);
+        };
+        savedReposWrap.appendChild(b);
+      });
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    function apiHeaders() {
+      return {
+        "Authorization": `Bearer ${config.token}`,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      };
+    }
+
+    function setStatus(type, badgeText, detailsText) {
+      statusBadge.className = "badge " + type;
+      statusBadge.textContent = badgeText;
+      statusDetails.textContent = detailsText;
+    }
+
+    function startClock(startIso) {
+      stopClock();
+      runStartMs = startIso ? Date.parse(startIso) : Date.now();
+      const tick = () => {
+        const sec = Math.max(0, Math.floor((Date.now() - runStartMs) / 1000));
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        timerLabel.textContent = `${m}:${s}`;
+      };
+      tick();
+      clockTimer = setInterval(tick, 1000);
+    }
+
+    function stopClock() {
+      if (clockTimer) clearInterval(clockTimer);
+      clockTimer = null;
+    }
+
+    function stopPolling() {
+      if (pollTimer) clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+
+    async function fetchDirectApkUrl() {
+      try {
+        const url = `https://api.github.com/repos/${config.owner}/${config.repo}/releases/latest?t=${Date.now()}`;
+        const res = await fetch(url, { headers: apiHeaders() });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const asset = (data.assets || []).find((a) => a.name.toLowerCase().endsWith(".apk"));
+        return asset ? asset.browser_download_url : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function checkActionsStatus(continuePolling = false) {
+      if (!config.token || !config.owner || !config.repo) {
+        setStatus("b-err", "Нет настроек", "Укажи токен, логин и репозиторий в настройках.");
+        return;
+      }
+
+      try {
+        const url = `https://api.github.com/repos/${config.owner}/${config.repo}/actions/runs?per_page=5&t=${Date.now()}`;
+        const res = await fetch(url, { headers: apiHeaders() });
+        if (!res.ok) {
+          setStatus("b-err", `Ошибка ${res.status}`, "Проверь токен (нужны права repo + workflow) и имя репозитория.");
+          return;
+        }
+        const data = await res.json();
+        const runs = data.workflow_runs || [];
+        if (runs.length === 0) {
+          setStatus("b-idle", "Пусто", "Сборок в Actions пока нет.");
+          resultButtons.classList.add("hidden");
+          return;
+        }
+
+        let run = trackedCommitSha ? runs.find((r) => r.head_sha === trackedCommitSha) : runs[0];
+        if (!run) {
+          setStatus("b-wait", "В очереди", "Файл залит. Ждём запуска GitHub Actions...");
+          if (continuePolling) {
+            pollTimer = setTimeout(() => checkActionsStatus(true), 4000);
+          }
+          return;
+        }
+
+        actionsRunLink.href = run.html_url;
+        resultButtons.classList.remove("hidden");
+        apkDownloadLink.classList.add("hidden");
+
+        if (run.status === "queued" || run.status === "waiting" || run.status === "pending") {
+          setStatus("b-wait", "В очереди", `${run.name} #${run.run_number} — ожидает сервер...`);
+          startClock(run.created_at);
+          if (continuePolling) pollTimer = setTimeout(() => checkActionsStatus(true), 5000);
+        } else if (run.status === "in_progress") {
+          setStatus("b-run", "Собирается", `${run.name} #${run.run_number} — компиляция APK...`);
+          startClock(run.run_started_at || run.created_at);
+          if (continuePolling) pollTimer = setTimeout(() => checkActionsStatus(true), 5000);
+        } else if (run.status === "completed") {
+          stopClock();
+          stopPolling();
+          const sec = Math.max(0, Math.floor((Date.parse(run.updated_at) - Date.parse(run.run_started_at || run.created_at)) / 1000));
+          timerLabel.textContent = `За ${Math.floor(sec / 60)}м ${sec % 60}с`;
+
+          if (run.conclusion === "success") {
+            const apkUrl = await fetchDirectApkUrl();
+            if (apkUrl) {
+              apkDownloadLink.href = apkUrl;
+              apkDownloadLink.classList.remove("hidden");
+              setStatus("b-ok", "Собрано!", `${run.name} #${run.run_number} — можно сразу скачать .apk или открыть Actions.`);
+            } else {
+              setStatus("b-ok", "Собрано!", `${run.name} #${run.run_number} — нажми кнопку ниже, чтобы скачать артефакт в Actions.`);
+            }
+            if (shouldAutoOpen && autoRedirectCheck.checked) {
+              shouldAutoOpen = false;
+              window.location.href = apkUrl || run.html_url;
+            }
+          } else {
+            shouldAutoOpen = false;
+            setStatus("b-err", `Ошибка (${run.conclusion})`, `${run.name} #${run.run_number} — открой сборку в Actions, чтобы увидеть лог.`);
+          }
+        }
+      } catch (e) {
+        setStatus("b-err", "Сбой сети", e.message || "Не удалось связаться с GitHub.");
+      }
+    }
+
+    async function pushFile() {
+      saveConfig();
+      if (!config.token || !config.owner || !config.repo) {
+        settingsCard.classList.remove("hidden");
+        setStatus("b-err", "Нет токена", "Сначала сохрани GitHub Token и репозиторий.");
+        return;
+      }
+
+      const filePath = pathInput.value.trim().replace(/^\/+/, "");
+      let content = codeInput.value;
+      if (!filePath || !content.trim()) {
+        setStatus("b-err", "Пусто", "Вставь код и проверь путь к файлу.");
+        return;
+      }
+
+      let autoFixNote = "";
+      if (filePath.endsWith(".py") && /^\s*Import\s+/.test(content)) {
+        content = content.replace(/^(\s*)Import(\s+)/, "$1import$2");
+        codeInput.value = content;
+        autoFixNote = " (исправлено Import -> import)";
+      }
+
+      const pushBtn = el("pushBtn");
+      pushBtn.disabled = true;
+      stopPolling();
+      resultButtons.classList.add("hidden");
+      setStatus("b-wait", "Загрузка...", `Отправляю ${filePath} на GitHub${autoFixNote}...`);
+
+      try {
+        const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+        const apiUrl = `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${encodedPath}`;
+
+        // 1. Получаем SHA старого файла (чтобы полностью перезаписать его)
+        let oldSha = null;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(config.branch)}&t=${Date.now()}`, {
+          headers: apiHeaders()
+        });
+        if (getRes.ok) {
+          const oldData = await getRes.json();
+          oldSha = oldData.sha;
+        } else if (getRes.status !== 404) {
+          throw new Error(`Не удалось прочитать файл (HTTP ${getRes.status})`);
+        }
+
+        // 2. Перезаписываем файл новым кодом
+        const body = {
+          message: `Update ${filePath} via APK Pult`,
+          content: utf8ToBase64(content),
+          branch: config.branch
+        };
+        if (oldSha) body.sha = oldSha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: { ...apiHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        const putData = await putRes.json();
+        if (!putRes.ok) {
+          throw new Error(putData.message || `Ошибка заливки (HTTP ${putRes.status})`);
+        }
+
+        trackedCommitSha = putData.commit ? putData.commit.sha : null;
+        shouldAutoOpen = true;
+        setStatus("b-wait", "Файл обновлён!", `Запускаю отслеживание сборки${autoFixNote}...`);
+        startClock(null);
+
+        pollTimer = setTimeout(() => checkActionsStatus(true), 3000);
+      } catch (e) {
+        setStatus("b-err", "Ошибка заливки", e.message);
+      } finally {
+        pushBtn.disabled = false;
+      }
+    }
+
+    // Привязка кнопок
+    el("toggleSettingsBtn").onclick = () => settingsCard.classList.toggle("hidden");
+    el("saveSettingsBtn").onclick = () => {
+      saveConfig();
+      settingsCard.classList.add("hidden");
+      checkActionsStatus(false);
+    };
+    el("saveRepoBtn").onclick = () => {
+      saveConfig();
+      checkActionsStatus(false);
+    };
+    el("pushBtn").onclick = pushFile;
+    el("refreshBtn").onclick = () => {
+      trackedCommitSha = null;
+      shouldAutoOpen = false;
+      checkActionsStatus(true);
+    };
+    el("clearBtn").onclick = () => { codeInput.value = ""; };
+    el("pasteBtn").onclick = async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) codeInput.value = text;
+      } catch (_) {
+        alert("Браузер запретил автовставку — просто нажми и вставь текст в поле ниже вручную.");
+      }
+    };
+    autoRedirectCheck.onchange = saveConfig;
+
+    document.querySelectorAll("#pathChips .chip").forEach((chip) => {
+      chip.onclick = () => {
+        document.querySelectorAll("#pathChips .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        pathInput.value = chip.dataset.path;
+      };
+    });
+
+    loadConfig();
+  </script>
+</body>
+    </html>
