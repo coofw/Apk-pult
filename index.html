@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>APK Пульт v2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card {
+      background: #141d2f;
+      border: 1px solid #263449;
+      border-radius: 20px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot { animation: pulseDot 1.4s infinite; }
+  </style>
+</head>
+<body class="min-h-screen px-3.5 py-4 pb-16 max-w-md mx-auto">
+
+  <!-- ШАПКА -->
+  <header class="flex items-center justify-between mb-3.5">
+    <div>
+      <h1 class="text-lg font-extrabold tracking-tight flex items-center gap-2">
+        🚀 APK Пульт <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">v2</span>
+      </h1>
+      <p id="repo-subtitle" class="text-xs text-slate-400 truncate max-w-[230px]">coofw/RaspisanieUrokovAPK</p>
+    </div>
+    <button id="btn-toggle-settings" type="button" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">
+      ⚙️ Настройки
+    </button>
+  </header>
+
+  <!-- НАСТРОЙКИ GITHUB -->
+  <section id="settings-card" class="card p-4 mb-3.5 hidden space-y-2.5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-bold text-white">🔑 Подключение к GitHub</h2>
+      <span class="text-[11px] text-slate-400">Хранится локально</span>
+    </div>
+
+    <div>
+      <label class="block text-[11px] text-slate-400 mb-1">GitHub Token (права repo)</label>
+      <div class="flex gap-1.5">
+        <input id="cfg-token" type="password" autocomplete="off" placeholder="ghp_xxxxxxxxxxxx"
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+        <button id="btn-show-token" type="button" class="px-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs">👁️</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Владелец (ник)</label>
+        <input id="cfg-owner" type="text" value="coofw"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Репозиторий</label>
+        <input id="cfg-repo" type="text" value="RaspisanieUrokovAPK"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Ветка</label>
+        <input id="cfg-branch" type="text" value="main"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Целевой файл</label>
+        <input id="cfg-path" type="text" value="setup_project.py"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+      </div>
+    </div>
+
+    <button id="btn-save-cfg" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs active:scale-[0.99] transition">
+      💾 Сохранить настройки
+    </button>
+  </section>
+
+  <!-- ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМА ЗАГРУЗКИ -->
+  <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-2xl border border-slate-800 mb-3.5">
+    <button id="mode-parts" type="button" class="py-2 rounded-xl text-[11.5px] font-bold transition bg-amber-500 text-slate-950">
+      🧩 По частям
+    </button>
+    <button id="mode-single" type="button" class="py-2 rounded-xl text-[11.5px] font-bold transition text-slate-400">
+      📄 Целиком
+    </button>
+    <button id="mode-file" type="button" class="py-2 rounded-xl text-[11.5px] font-bold transition text-slate-400">
+      📁 .py файл
+    </button>
+  </div>
+
+  <!-- РЕЖИМ 1: ПО ЧАСТЯМ (СКЛЕЙКА В RAM, БЕЗ ЛАГОВ) -->
+  <section id="panel-parts" class="card p-3.5 mb-3.5 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-bold text-white">Склейка частей в памяти</h2>
+        <p class="text-[11px] text-slate-400">Текст не грузит экран — вставляй хоть 5000 строк</p>
+      </div>
+      <button id="btn-clear-parts" type="button" class="text-[11px] px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 font-bold active:scale-95">
+        Очистить
+      </button>
+    </div>
+
+    <div id="parts-list" class="space-y-2.5"></div>
+
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <button id="btn-add-part" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11.5px] font-bold text-slate-200 active:scale-95">
+        + Добавить часть
+      </button>
+      <label class="flex items-center gap-1.5 text-[11px] text-slate-300 select-none cursor-pointer">
+        <input id="chk-clean-md" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5" />
+        Убирать &#96;&#96;&#96;python
+      </label>
+    </div>
+
+    <!-- Сводка и умная проверка перед отправкой -->
+    <div id="parts-summary" class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 text-[11.5px] space-y-1">
+      <div class="text-slate-400">Вставь Части 1, 2 и 3 — ниже появится проверка кода.</div>
+    </div>
+  </section>
+
+  <!-- РЕЖИМ 2: ЦЕЛИКОМ (ТОЖЕ БЕЗ РЕНДЕРА В DOM) -->
+  <section id="panel-single" class="card p-4 mb-3.5 hidden space-y-3">
+    <div>
+      <h2 class="text-sm font-bold text-white">Один файл целиком (без лагов)</h2>
+      <p class="text-[11px] text-slate-400">Код сразу улетает в память — поле не виснет</p>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <button id="btn-single-clip" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs active:scale-95">
+        📋 Из буфера
+      </button>
+      <button id="btn-single-manual" type="button" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 font-bold text-xs active:scale-95">
+        ⌨️ Ручная вставка
+      </button>
+    </div>
+    <div id="single-status" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-400">
+      Пока пусто
+    </div>
+  </section>
+
+  <!-- РЕЖИМ 3: ЗАГРУЗИТЬ ГОТОВЫЙ ФАЙЛ С ТЕЛЕФОНА -->
+  <section id="panel-file" class="card p-4 mb-3.5 hidden space-y-3">
+    <div>
+      <h2 class="text-sm font-bold text-white">Загрузить .py с телефона</h2>
+      <p class="text-[11px] text-slate-400">Выбери 1 или сразу несколько файлов (склеятся по имени)</p>
+    </div>
+    <label class="block w-full py-5 rounded-2xl border border-dashed border-amber-500/50 bg-amber-500/5 text-center cursor-pointer active:scale-[0.99]">
+      <span class="text-xs font-bold text-amber-300">📁 Выбрать файлы (.py / .txt)</span>
+      <input id="file-input" type="file" multiple accept=".py,.txt,.md,text/plain" class="hidden" />
+    </label>
+    <div id="file-status" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-400">
+      Файлы не выбраны
+    </div>
+  </section>
+
+  <!-- КНОПКА ОТПРАВКИ НА GITHUB -->
+  <section class="card p-3.5 mb-3.5 space-y-2.5">
+    <input id="commit-msg" type="text" value="Update setup_project.py (v1.5)" placeholder="Комментарий коммита..."
+      class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+    <button id="btn-push" type="button" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
+      🚀 Склеить и отправить на сборку APK
+    </button>
+    <div id="push-log" class="hidden rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-[11.5px] text-slate-300"></div>
+  </section>
+
+  <!-- МОНИТОР СБОРКИ GITHUB ACTIONS + СКАЧИВАНИЕ APK -->
+  <section class="card p-3.5 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-bold text-white">⚙️ Сборка и готовый APK</h2>
+      <button id="btn-refresh-status" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-sky-300 active:scale-95">
+        🔄 Обновить
+      </button>
+    </div>
+
+    <div id="build-status-box" class="rounded-2xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-400">
+      Нажми «Обновить», чтобы проверить статус GitHub Actions.
+    </div>
+
+    <a id="btn-download-apk" href="#" target="_blank" rel="noopener"
+      class="block w-full text-center py-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs active:scale-[0.99] transition">
+      ⬇️ Скачать RaspisanieUrokov.apk (latest)
+    </a>
+    <p id="release-meta" class="text-[10.5px] text-slate-500 text-center"></p>
+  </section>
+
+  <!-- МОДАЛКА БЫСТРОЙ ВСТАВКИ БЕЗ ЛАГОВ (ПЕРЕХВАТ PASTE) -->
+  <div id="paste-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-sm p-4 space-y-3 border-amber-500/40">
+      <div class="flex items-center justify-between">
+        <h3 id="paste-modal-title" class="text-sm font-bold text-amber-300">Быстрая вставка</h3>
+        <button id="btn-close-modal" type="button" class="text-slate-400 text-sm px-2 py-1">✕</button>
+      </div>
+      <p class="text-[11.5px] text-slate-300 leading-snug">
+        Зажми поле ниже и нажми <b>«Вставить»</b> — код перехватится мгновенно в память без подвисания клавиатуры!
+      </p>
+      <textarea id="paste-catcher" rows="3" placeholder="Зажми тут → Вставить..."
+        class="w-full bg-slate-950 border border-amber-500/50 rounded-xl p-3 text-xs text-white focus:outline-none"></textarea>
+      <div class="flex gap-2">
+        <button id="btn-modal-confirm" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs">
+          Сохранить вручную
+        </button>
+        <button id="btn-modal-cancel" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-800 border border-white/15 text-xs font-bold text-white shadow-2xl opacity-0 transition-opacity duration-200 text-center max-w-[90vw]"></div>
+
+  <script>
+    // =========================================================
+    // СОСТОЯНИЕ В RAM (ТЕКСТ НЕ РЕНДЕРИТСЯ В DOM -> 0 ЛАГОВ)
+    // =========================================================
+    const CFG_KEY = "apk_pult_v2_cfg";
+    const FENCE = String.fromCharCode(96, 96, 96);
+    const RE_FENCE_START = new RegExp("^" + FENCE + "[a-zA-Z0-9_:\\-.\\s]*$");
+    const RE_FENCE_END = new RegExp("^" + FENCE + "(eof)?\\s*$");
+
+    let mode = "parts"; // parts | single | file
+    let parts = ["", "", ""];
+    let singleCode = "";
+    let fileCode = "";
+    let fileNames = [];
+    let pasteTarget = null;
+    let pollTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function loadCfg() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+        return {
+          token: saved.token || "",
+          owner: saved.owner || "coofw",
+          repo: saved.repo || "RaspisanieUrokovAPK",
+          branch: saved.branch || "main",
+          path: saved.path || "setup_project.py"
+        };
+      } catch {
+        return { token: "", owner: "coofw", repo: "RaspisanieUrokovAPK", branch: "main", path: "setup_project.py" };
+      }
+    }
+
+    let cfg = loadCfg();
+
+    function applyCfgToUI() {
+      $("cfg-token").value = cfg.token;
+      $("cfg-owner").value = cfg.owner;
+      $("cfg-repo").value = cfg.repo;
+      $("cfg-branch").value = cfg.branch;
+      $("cfg-path").value = cfg.path;
+      $("repo-subtitle").textContent = `${cfg.owner}/${cfg.repo} • ${cfg.path}`;
+      $("btn-download-apk").href = `https://github.com/${cfg.owner}/${cfg.repo}/releases/download/latest/RaspisanieUrokov.apk`;
+      if (!cfg.token) $("settings-card").classList.remove("hidden");
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      el.classList.add("opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove("opacity-100");
+        el.classList.add("opacity-0");
+      }, 2600);
+    }
+
+    // Очистка случайных markdown-обёрток в начале и конце куска
+    function cleanCodeChunk(raw) {
+      if (!raw) return "";
+      let s = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      if (!$("chk-clean-md").checked) return s;
+
+      let lines = s.split("\n");
+      while (lines.length && lines[0].trim() === "") lines.shift();
+      while (lines.length && RE_FENCE_START.test(lines[0].trim())) {
+        lines.shift();
+        while (lines.length && lines[0].trim() === "") lines.shift();
+      }
+      while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+      while (lines.length && RE_FENCE_END.test(lines[lines.length - 1].trim())) {
+        lines.pop();
+        while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+      }
+      return lines.join("\n");
+    }
+
+    function formatBytes(str) {
+      const kb = new TextEncoder().encode(str).length / 1024;
+      return kb >= 100 ? `${kb.toFixed(0)} КБ` : `${kb.toFixed(1)} КБ`;
+    }
+
+    function countLines(str) {
+      return str ? str.split("\n").length : 0;
+    }
+
+    function getEdgePreview(str) {
+      const nonEmpty = str.split("\n").map(l => l.trim()).filter(Boolean);
+      if (!nonEmpty.length) return "";
+      const first = nonEmpty[0].slice(0, 42);
+      const last = nonEmpty[nonEmpty.length - 1].slice(0, 42);
+      return first === last ? first : `${first}  …  ${last}`;
+    }
+
+    function getFinalStitchedCode() {
+      if (mode === "single") return cleanCodeChunk(singleCode);
+      if (mode === "file") return cleanCodeChunk(fileCode);
+      const filled = parts.map(p => cleanCodeChunk(p)).filter(Boolean);
+      return filled.join("\n\n") + (filled.length ? "\n" : "");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // =========================================================
+    // ОТРИСОВКА СЛОТОВ ЧАСТЕЙ
+    // =========================================================
+    function renderParts() {
+      const container = $("parts-list");
+      container.innerHTML = "";
+
+      parts.forEach((raw, idx) => {
+        const cleaned = cleanCodeChunk(raw);
+        const hasData = cleaned.length > 0;
+        const card = document.createElement("div");
+        card.className = `rounded-2xl p-3 border transition ${
+          hasData ? "bg-emerald-500/10 border-emerald-500/35" : "bg-slate-950/75 border-slate-800"
+        }`;
+
+        const top = document.createElement("div");
+        top.className = "flex items-center justify-between gap-2 mb-2";
+        top.innerHTML = `
+          <div class="min-w-0">
+            <span class="text-xs font-extrabold ${hasData ? "text-emerald-300" : "text-white"}">
+              ${hasData ? "✅" : "⬜"} Часть ${idx + 1}
+            </span>
+            <span class="ml-1.5 text-[11px] ${hasData ? "text-emerald-200/80" : "text-slate-500"}">
+              ${hasData ? `${countLines(cleaned)} стр. • ${formatBytes(cleaned)}` : "Пусто"}
+            </span>
+          </div>
+        `;
+
+        const rightBtns = document.createElement("div");
+        rightBtns.className = "flex items-center gap-1.5 shrink-0";
+
+        const btnClip = document.createElement("button");
+        btnClip.type = "button";
+        btnClip.className = "px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-[11px] active:scale-95";
+        btnClip.textContent = hasData ? "📋 Заменить" : "📋 Вставить";
+        btnClip.onclick = () => pasteFromClipboard({ type: "part", index: idx });
+
+        const btnKey = document.createElement("button");
+        btnKey.type = "button";
+        btnKey.title = "Вставка вручную без лагов";
+        btnKey.className = "px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-[11px] active:scale-95";
+        btnKey.textContent = "⌨️";
+        btnKey.onclick = () => openPasteModal({ type: "part", index: idx });
+
+        rightBtns.appendChild(btnClip);
+        rightBtns.appendChild(btnKey);
+
+        if (hasData) {
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "px-2 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 font-bold text-[11px] active:scale-95";
+          btnDel.textContent = "✕";
+          btnDel.onclick = () => {
+            parts[idx] = "";
+            renderParts();
+          };
+          rightBtns.appendChild(btnDel);
+        }
+
+        top.appendChild(rightBtns);
+        card.appendChild(top);
+
+        if (hasData) {
+          const prev = document.createElement("div");
+          prev.className = "mono text-[10px] text-slate-400 truncate bg-slate-950/60 rounded-lg px-2 py-1";
+          prev.textContent = getEdgePreview(cleaned);
+          card.appendChild(prev);
+        }
+
+        container.appendChild(card);
+      });
+
+      renderPartsSummary();
+    }
+
+    function renderPartsSummary() {
+      const box = $("parts-summary");
+      const cleanedParts = parts.map(p => cleanCodeChunk(p));
+      const filledCount = cleanedParts.filter(Boolean).length;
+
+      if (filledCount === 0) {
+        box.innerHTML = `<div class="text-slate-400">Вставь Части 1, 2 и 3 по кнопке <b>«📋 Вставить»</b> — здесь появится проверка перед заливкой.</div>`;
+        return;
+      }
+
+      const full = cleanedParts.filter(Boolean).join("\n\n");
+      const lines = countLines(full);
+      const size = formatBytes(full);
+
+      let dupWarn = "";
+      for (let i = 0; i < cleanedParts.length; i++) {
+        for (let j = i + 1; j < cleanedParts.length; j++) {
+          if (cleanedParts[i] && cleanedParts[i] === cleanedParts[j]) {
+            dupWarn = `⚠️ Часть ${i + 1} и Часть ${j + 1} полностью одинаковые!`;
+          }
+        }
+      }
+
+      const isPy = cfg.path.endsWith(".py");
+      const hasStart = full.includes("FILES = {}");
+      const hasMain = full.includes("if __name__ ==") && full.includes("def main()");
+      let checks = "";
+      if (isPy) {
+        checks = `
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <span class="px-2 py-0.5 rounded-lg text-[10.5px] font-bold ${hasStart ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}">
+              ${hasStart ? "✓ Начало (FILES)" : "⚠ Нет FILES = {}"}
+            </span>
+            <span class="px-2 py-0.5 rounded-lg text-[10.5px] font-bold ${hasMain ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}">
+              ${hasMain ? "✓ Финал (main)" : "⚠ Нет def main()"}
+            </span>
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between text-slate-200 font-bold">
+          <span>Склеено частей: ${filledCount} из ${parts.length}</span>
+          <span class="text-amber-300">${lines} стр. • ${size}</span>
+        </div>
+        ${dupWarn ? `<div class="text-rose-400 font-bold pt-1">${dupWarn}</div>` : ""}
+        ${checks}
+      `;
+    }
+
+    // =========================================================
+    // БУФЕР ОБМЕНА + МОДАЛКА БЕЗ ЛАГОВ
+    // =========================================================
+    async function pasteFromClipboard(target) {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text || !text.trim()) {
+            toast("Буфер обмена пуст!");
+            return;
+          }
+          applyPastedText(target, text);
+          return;
+        } catch {
+          openPasteModal(target);
+          return;
+        }
+      }
+      openPasteModal(target);
+    }
+
+    function applyPastedText(target, rawText) {
+      const cleaned = cleanCodeChunk(rawText);
+      if (!cleaned) {
+        toast("Вставленный текст пустой");
+        return;
+      }
+      if (target.type === "part") {
+        parts[target.index] = cleaned;
+        renderParts();
+        toast(`Часть ${target.index + 1} готова (${countLines(cleaned)} стр.)`);
+      } else {
+        singleCode = cleaned;
+        $("single-status").innerHTML = `<span class="text-emerald-300 font-bold">✅ Загружено в память:</span> ${countLines(cleaned)} стр. • ${formatBytes(cleaned)}<div class="mono text-[10px] text-slate-400 truncate mt-1">${escapeHtml(getEdgePreview(cleaned))}</div>`;
+        toast(`Код загружен (${countLines(cleaned)} стр.)`);
+      }
+    }
+
+    function openPasteModal(target) {
+      pasteTarget = target;
+      $("paste-modal-title").textContent = target.type === "part"
+        ? `Вставка: Часть ${target.index + 1}`
+        : "Вставка кода целиком";
+      $("paste-catcher").value = "";
+      $("paste-modal").classList.remove("hidden");
+      setTimeout(() => $("paste-catcher").focus(), 60);
+    }
+
+    function closePasteModal() {
+      $("paste-catcher").value = "";
+      $("paste-modal").classList.add("hidden");
+      pasteTarget = null;
+    }
+
+    $("paste-catcher").addEventListener("paste", (e) => {
+      const clip = (e.clipboardData || window.clipboardData)?.getData("text");
+      if (clip && pasteTarget) {
+        e.preventDefault();
+        const t = pasteTarget;
+        closePasteModal();
+        applyPastedText(t, clip);
+      }
+    });
+
+    $("btn-modal-confirm").onclick = () => {
+      const val = $("paste-catcher").value;
+      if (!val.trim()) {
+        toast("Сначала вставь текст в поле");
+        return;
+      }
+      const t = pasteTarget;
+      closePasteModal();
+      applyPastedText(t, val);
+    };
+    $("btn-modal-cancel").onclick = closePasteModal;
+    $("btn-close-modal").onclick = closePasteModal;
+
+    // =========================================================
+    // ОТПРАВКА НА GITHUB + ОПРОС ACTIONS
+    // =========================================================
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    function setPushLog(html, isErr = false) {
+      const el = $("push-log");
+      el.classList.remove("hidden");
+      el.className = `rounded-xl px-3 py-2 text-[11.5px] border ${
+        isErr ? "bg-rose-500/10 border-rose-500/30 text-rose-300" : "bg-slate-950 border-slate-800 text-emerald-300"
+      }`;
+      el.innerHTML = html;
+    }
+
+    async function pushToGitHub() {
+      if (!cfg.token) {
+        $("settings-card").classList.remove("hidden");
+        toast("Сначала вставь GitHub Token в настройках!");
+        return;
+      }
+
+      const content = getFinalStitchedCode();
+      if (!content.trim()) {
+        toast("Нечего отправлять — сначала вставь части кода!");
+        return;
+      }
+
+      const btn = $("btn-push");
+      btn.disabled = true;
+      btn.textContent = "⏳ Отправляю на GitHub...";
+      setPushLog("⏳ Проверяю текущий файл в репозитории...");
+
+      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+      const headers = {
+        "Authorization": `Bearer ${cfg.token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      try {
+        let sha = null;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, { headers });
+        if (getRes.ok) {
+          const data = await getRes.json();
+          sha = data.sha;
+        } else if (getRes.status === 401) {
+          throw new Error("Неверный GitHub Token (401)");
+        } else if (getRes.status !== 404) {
+          throw new Error(`Ошибка чтения файла (${getRes.status})`);
+        }
+
+        setPushLog(`⏳ Кодирую ${countLines(content)} строк (${formatBytes(content)}) и заливаю...`);
+        const body = {
+          message: $("commit-msg").value.trim() || "Update via APK Pult v2",
+          content: utf8ToBase64(content),
+          branch: cfg.branch
+        };
+        if (sha) body.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+          const errJson = await putRes.json().catch(() => ({}));
+          throw new Error(errJson.message || `Ошибка коммита (${putRes.status})`);
+        }
+
+        setPushLog(`✅ Залито успешно (${countLines(content)} стр.)! Запустилась сборка APK...`);
+        toast("Залито! Ждём сборку ~2 мин 🚀");
+        startBuildPolling();
+      } catch (e) {
+        setPushLog(`❌ ${escapeHtml(e.message || "Ошибка сети")}`, true);
+        toast("Ошибка отправки!");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 Склеить и отправить на сборку APK";
+      }
+    }
+
+    async function refreshBuildStatus() {
+      const box = $("build-status-box");
+      const headers = { "Accept": "application/vnd.github+json" };
+      if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
+
+      try {
+        const res = await fetch(
+          `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/actions/runs?per_page=1&_=${Date.now()}`,
+          { headers }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const run = data.workflow_runs?.[0];
+        if (!run) {
+          box.innerHTML = "Сборок пока нет.";
+          return false;
+        }
+
+        const timeStr = new Date(run.updated_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        let badge = "";
+        let stillRunning = false;
+
+        if (run.status === "completed") {
+          if (run.conclusion === "success") {
+            badge = `<span class="text-emerald-300 font-extrabold">✅ Готово! APK собран</span>`;
+          } else {
+            badge = `<span class="text-rose-400 font-extrabold">❌ Ошибка сборки (${escapeHtml(run.conclusion || "fail")})</span>`;
+          }
+        } else {
+          stillRunning = true;
+          badge = `<span class="inline-flex items-center gap-1.5 text-amber-300 font-extrabold"><span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>Собирается (${escapeHtml(run.status)})...</span>`;
+        }
+
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            ${badge}
+            <span class="text-[10.5px] text-slate-400">${timeStr}</span>
+          </div>
+          <div class="text-[11px] text-slate-300 truncate">${escapeHtml(run.display_title || run.name)}</div>
+          <a href="${run.html_url}" target="_blank" rel="noopener" class="inline-block mt-1.5 text-[11px] text-sky-400 font-bold">
+            Открыть лог на GitHub ↗
+          </a>
+        `;
+
+        fetchLatestReleaseMeta(headers);
+        return stillRunning;
+      } catch (e) {
+        box.innerHTML = `<span class="text-rose-300">Не удалось проверить статус: ${escapeHtml(e.message)}</span>`;
+        return false;
+      }
+    }
+
+    async function fetchLatestReleaseMeta(headers) {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/releases/tags/latest?_=${Date.now()}`, { headers });
+        if (!res.ok) return;
+        const rel = await res.json();
+        const apk = (rel.assets || []).find(a => a.name.endsWith(".apk"));
+        if (apk) {
+          $("btn-download-apk").href = apk.browser_download_url;
+          const dt = new Date(apk.updated_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+          const mb = (apk.size / (1024 * 1024)).toFixed(2);
+          $("release-meta").textContent = `Последний APK: ${dt} • ${mb} МБ`;
+        }
+      } catch {}
+    }
+
+    function startBuildPolling() {
+      clearInterval(pollTimer);
+      let ticks = 0;
+      setTimeout(async () => {
+        await refreshBuildStatus();
+        pollTimer = setInterval(async () => {
+          ticks++;
+          const running = await refreshBuildStatus();
+          if (!running || ticks > 45) clearInterval(pollTimer);
+        }, 6000);
+      }, 3000);
+    }
+
+    // =========================================================
+    // СОБЫТИЯ UI
+    // =========================================================
+    function setMode(nextMode) {
+      mode = nextMode;
+      const map = { parts: ["mode-parts", "panel-parts"], single: ["mode-single", "panel-single"], file: ["mode-file", "panel-file"] };
+      Object.entries(map).forEach(([k, [btnId, panelId]]) => {
+        const active = k === mode;
+        $(btnId).className = active
+          ? "py-2 rounded-xl text-[11.5px] font-bold transition bg-amber-500 text-slate-950"
+          : "py-2 rounded-xl text-[11.5px] font-bold transition text-slate-400";
+        $(panelId).classList.toggle("hidden", !active);
+      });
+    }
+
+    $("mode-parts").onclick = () => setMode("parts");
+    $("mode-single").onclick = () => setMode("single");
+    $("mode-file").onclick = () => setMode("file");
+
+    $("btn-add-part").onclick = () => {
+      parts.push("");
+      renderParts();
+    };
+    $("btn-clear-parts").onclick = () => {
+      parts = ["", "", ""];
+      renderParts();
+      toast("Все части очищены");
+    };
+    $("chk-clean-md").onchange = renderParts;
+
+    $("btn-single-clip").onclick = () => pasteFromClipboard({ type: "single" });
+    $("btn-single-manual").onclick = () => openPasteModal({ type: "single" });
+
+    $("file-input").onchange = async (e) => {
+      const files = Array.from(e.target.files || []).sort((a, b) => a.name.localeCompare(b.name));
+      if (!files.length) return;
+      const texts = await Promise.all(files.map(f => f.text()));
+      fileCode = texts.map(t => cleanCodeChunk(t)).join("\n\n");
+      fileNames = files.map(f => f.name);
+      $("file-status").innerHTML = `<span class="text-emerald-300 font-bold">✅ Загружено (${files.length}):</span> ${escapeHtml(fileNames.join(" + "))}<div class="text-slate-400 mt-1">${countLines(fileCode)} стр. • ${formatBytes(fileCode)}</div>`;
+      toast(`Файлы готовы (${countLines(fileCode)} стр.)`);
+    };
+
+    $("btn-toggle-settings").onclick = () => $("settings-card").classList.toggle("hidden");
+    $("btn-show-token").onclick = () => {
+      const inp = $("cfg-token");
+      inp.type = inp.type === "password" ? "text" : "password";
+    };
+    $("btn-save-cfg").onclick = () => {
+      cfg = {
+        token: $("cfg-token").value.trim(),
+        owner: $("cfg-owner").value.trim() || "coofw",
+        repo: $("cfg-repo").value.trim() || "RaspisanieUrokovAPK",
+        branch: $("cfg-branch").value.trim() || "main",
+        path: $("cfg-path").value.trim() || "setup_project.py"
+      };
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      applyCfgToUI();
+      $("settings-card").classList.add("hidden");
+      toast("Настройки сохранены!");
+      refreshBuildStatus();
+    };
+
+    $("btn-push").onclick = pushToGitHub;
+    $("btn-refresh-status").onclick = refreshBuildStatus;
+
+    applyCfgToUI();
+    renderParts();
+    if (cfg.token) refreshBuildStatus();
+  </script>
+</body>
+</html>
+```
